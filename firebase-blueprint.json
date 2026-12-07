@@ -1,0 +1,223 @@
+{
+  "entities": {
+    "PatientProfile": {
+      "title": "PatientProfile",
+      "description": "Represents a patient health profile owned by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique patient identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the patient owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Patient display name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "age": {
+          "type": "number",
+          "description": "Patient age in years."
+        },
+        "gender": {
+          "type": "string",
+          "description": "Patient biological gender.",
+          "enum": ["Male", "Female", "Other"],
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "bloodGroup": {
+          "type": "string",
+          "description": "Patient ABO/Rh blood group.",
+          "minLength": 0,
+          "maxLength": 10
+        },
+        "heightCm": {
+          "type": "number",
+          "description": "Height in centimeters."
+        },
+        "weightKg": {
+          "type": "number",
+          "description": "Weight in kilograms."
+        },
+        "chronicConditions": {
+          "type": "array",
+          "description": "Bounded list of up to 10 chronic conditions or health focuses."
+        },
+        "allergies": {
+          "type": "array",
+          "description": "Bounded list of up to 10 known allergies."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the patient record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the patient record was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "name",
+        "age",
+        "gender",
+        "bloodGroup",
+        "heightCm",
+        "weightKg",
+        "chronicConditions",
+        "allergies",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MedicalReport": {
+      "title": "MedicalReport",
+      "description": "Represents a stored laboratory or diagnostic medical report belonging to a patient.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique medical report identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who owns this report.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "patientId": {
+          "type": "string",
+          "description": "Reference ID of the PatientProfile in /patients/{patientId}.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Diagnostic report title.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "date": {
+          "type": "string",
+          "description": "Clinical test date (YYYY-MM-DD).",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "laboratory": {
+          "type": "string",
+          "description": "Diagnostic center or clinical laboratory name.",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "doctorName": {
+          "type": "string",
+          "description": "Ordering or attending physician name.",
+          "minLength": 0,
+          "maxLength": 150
+        },
+        "reportType": {
+          "type": "string",
+          "description": "Category of the diagnostic report.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "summary": {
+          "type": "string",
+          "description": "Plain-language clinical summary of the report.",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "keyFindings": {
+          "type": "array",
+          "description": "Bounded list of up to 10 key clinical findings."
+        },
+        "doctorQuestions": {
+          "type": "array",
+          "description": "Bounded list of up to 10 prepared questions for the doctor."
+        },
+        "biomarkers": {
+          "type": "array",
+          "description": "Bounded list of up to 20 structured biomarker measurements."
+        },
+        "rawText": {
+          "type": "string",
+          "description": "Extracted raw text of the laboratory report.",
+          "minLength": 0,
+          "maxLength": 15000
+        },
+        "notes": {
+          "type": "string",
+          "description": "Patient and physician notes attached to the report.",
+          "minLength": 0,
+          "maxLength": 2000
+        },
+        "tags": {
+          "type": "array",
+          "description": "Bounded list of up to 10 report classification tags."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the report was stored."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the report was last modified."
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "patientId",
+        "title",
+        "date",
+        "laboratory",
+        "doctorName",
+        "reportType",
+        "summary",
+        "keyFindings",
+        "doctorQuestions",
+        "biomarkers",
+        "rawText",
+        "notes",
+        "tags",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/patients/{patientId}": {
+      "schema": {
+        "$ref": "#/entities/PatientProfile"
+      },
+      "description": "Stores patient health profiles owned by the authenticated user."
+    },
+    "/reports/{reportId}": {
+      "schema": {
+        "$ref": "#/entities/MedicalReport"
+      },
+      "description": "Stores user medical reports, lab biomarkers, clinical summaries, and physician notes."
+    }
+  }
+}

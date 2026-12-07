@@ -1,0 +1,8 @@
+{
+  "name": "CuraMate AI",
+  "description": "Intelligent Medical Companion for understanding medical reports, health trends, medications, and diet recommendations.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

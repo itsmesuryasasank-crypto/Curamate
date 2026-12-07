@@ -1,0 +1,248 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global Safety Net (Default-Deny Catch-All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================
+    // Hardened Global Primitives
+    // =========================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // =========================================================
+    // Validation Blueprints (Anti-Update-Gap & Total Array Guards)
+    // =========================================================
+    function isValidPatientProfile(data, patientId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerUid',
+          'name',
+          'age',
+          'gender',
+          'bloodGroup',
+          'heightCm',
+          'weightKg',
+          'chronicConditions',
+          'allergies',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerUid',
+          'name',
+          'age',
+          'gender',
+          'bloodGroup',
+          'heightCm',
+          'weightKg',
+          'chronicConditions',
+          'allergies',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.id == patientId
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 && data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerUid == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.age is number && data.age >= 0 && data.age <= 130
+        && data.gender is string && data.gender.size() >= 1 && data.gender.size() <= 16
+        && (data.gender == 'Male' || data.gender == 'Female' || data.gender == 'Other')
+        && data.bloodGroup is string && data.bloodGroup.size() <= 10
+        && data.heightCm is number && data.heightCm >= 0 && data.heightCm <= 300
+        && data.weightKg is number && data.weightKg >= 0 && data.weightKg <= 500
+        && data.chronicConditions is list && data.chronicConditions.size() <= 10
+        && (data.chronicConditions.size() == 0 || (data.chronicConditions[0] is string && data.chronicConditions[0].size() <= 150))
+        && data.allergies is list && data.allergies.size() <= 10
+        && (data.allergies.size() == 0 || (data.allergies[0] is string && data.allergies[0].size() <= 150))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMedicalReport(data, reportId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerUid',
+          'patientId',
+          'title',
+          'date',
+          'laboratory',
+          'doctorName',
+          'reportType',
+          'summary',
+          'keyFindings',
+          'doctorQuestions',
+          'biomarkers',
+          'rawText',
+          'notes',
+          'tags',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerUid',
+          'patientId',
+          'title',
+          'date',
+          'laboratory',
+          'doctorName',
+          'reportType',
+          'summary',
+          'keyFindings',
+          'doctorQuestions',
+          'biomarkers',
+          'rawText',
+          'notes',
+          'tags',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.id == reportId
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 && data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerUid == request.auth.uid
+        && data.patientId is string && data.patientId.size() >= 1 && data.patientId.size() <= 128 && data.patientId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.date is string && data.date.size() >= 1 && data.date.size() <= 32
+        && data.laboratory is string && data.laboratory.size() >= 1 && data.laboratory.size() <= 150
+        && data.doctorName is string && data.doctorName.size() <= 150
+        && data.reportType is string && data.reportType.size() >= 1 && data.reportType.size() <= 100
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 4000
+        && data.keyFindings is list && data.keyFindings.size() <= 10
+        && (data.keyFindings.size() == 0 || (data.keyFindings[0] is string && data.keyFindings[0].size() <= 500))
+        && data.doctorQuestions is list && data.doctorQuestions.size() <= 10
+        && (data.doctorQuestions.size() == 0 || (data.doctorQuestions[0] is string && data.doctorQuestions[0].size() <= 500))
+        && data.biomarkers is list && data.biomarkers.size() <= 20
+        && (data.biomarkers.size() == 0 || data.biomarkers[0] is map)
+        && data.rawText is string && data.rawText.size() <= 15000
+        && data.notes is string && data.notes.size() <= 2000
+        && data.tags is list && data.tags.size() <= 10
+        && (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 60))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================
+    // Collection: /patients/{patientId}
+    // =========================================================
+    match /patients/{patientId} {
+      allow get: if isSignedIn()
+        && isValidId(patientId)
+        && existing().ownerUid == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && existing().ownerUid == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(patientId)
+        && isValidPatientProfile(incoming(), patientId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(patientId)
+        && isValidPatientProfile(incoming(), patientId)
+        && existing().ownerUid == request.auth.uid
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Update Patient Demographics & Clinical Profile
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'age',
+            'gender',
+            'bloodGroup',
+            'heightCm',
+            'weightKg',
+            'chronicConditions',
+            'allergies',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(patientId)
+        && existing().ownerUid == request.auth.uid;
+    }
+
+    // =========================================================
+    // Collection: /reports/{reportId}
+    // =========================================================
+    match /reports/{reportId} {
+      allow get: if isSignedIn()
+        && isValidId(reportId)
+        && existing().ownerUid == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && existing().ownerUid == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(reportId)
+        && isValidMedicalReport(incoming(), reportId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/patients/$(incoming().patientId))
+        && get(/databases/$(database)/documents/patients/$(incoming().patientId)).data.ownerUid == request.auth.uid;
+
+      allow update: if isVerifiedUser()
+        && isValidId(reportId)
+        && isValidMedicalReport(incoming(), reportId)
+        && existing().ownerUid == request.auth.uid
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().id == existing().id
+        && incoming().patientId == existing().patientId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Update Physician/Patient Notes & Tags
+          incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'tags', 'updatedAt'])
+          ||
+          // Action 2: Update Full Report Clinical Details
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'date',
+            'laboratory',
+            'doctorName',
+            'reportType',
+            'summary',
+            'keyFindings',
+            'doctorQuestions',
+            'biomarkers',
+            'rawText',
+            'notes',
+            'tags',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(reportId)
+        && existing().ownerUid == request.auth.uid;
+    }
+  }
+}
